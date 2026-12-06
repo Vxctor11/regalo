@@ -13,16 +13,21 @@ con manchas, estambres, hojas, tallos y un listón amarrando el ramo.
 - pétalos con sombra, contorno, nervio y manchas; estambres con antera
 - las flores se mecen con el viento, los números parpadean, brillan estrellas y flota polen
 - cada pocos segundos cruza una estrella fugaz por detrás del ramo
+- el viento se lleva pétalos de números que caen despacio
+- al tocar una flor suelta una explosión de números; el dedo o el mouse dejan una estela de chispitas
+- el mensaje se escribe letra por letra con cursor, como en una terminal
+- al compartir el link sale una vista previa (`og.png`) que dice “tienes un regalo” sin mostrar el ramo
 - se adapta al tamaño de la pantalla (también en el celular)
 - **música lo-fi** generada en vivo con Web Audio (sin archivos de audio): acordes
   Fmaj9 → Em9 → Dm9 → Cmaj9 a 74 bpm con swing, bajo, batería suave, melodía
-  pentatónica que cambia cada vez y ruido de vinilo. Las flores laten con el bombo.
+  pentatónica que cambia cada vez y ruido de vinilo. Sube de volumen poco a poco
+  y las flores laten con el bombo.
 
 Los navegadores no dejan sonar audio sin que el usuario haga algo, así que la
 página abre con una portada (“tienes un regalo · toca para abrir”): ese toque prende la música y el
 ramo empieza a crecer al mismo tiempo. Si el navegador sí permite el autoplay, la
-portada se salta sola. El botón **♪ lofi** pausa y reanuda la música, y un clic en
-el ramo lo hace volver a florecer. Para cambiar el ramo, edita
+portada se salta sola. El botón **♪ lofi** pausa y reanuda la música, y un toque en el fondo
+hace que el ramo vuelva a florecer. Para cambiar el ramo, edita
 `PALETAS`, `FLORES`, `BOTONES` y `HOJAS` al principio del `<script>`.
 
 Debajo del ramo sale “para ti mi amor, feliz día y que siempre florezcas bonito”
