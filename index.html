@@ -30,9 +30,9 @@
 <button id="musica">♪ lofi</button>
 <div id="ayuda">clic para volver a florecer</div>
 <div id="portada">
-  <div class="flor">🌸</div>
-  <div class="titulo">tienes un ramo de lirios</div>
-  <div class="toca">toca para abrir · 🎧 con sonido</div>
+  <div class="flor">🎁</div>
+  <div class="titulo">tienes un regalo</div>
+  <div class="toca">toca para abrir</div>
 </div>
 <script>
 "use strict";
@@ -42,7 +42,9 @@
 //  es un dígito cuyo color y "densidad" salen de la escena.
 // ============================================================
 
-const MENSAJE = new URLSearchParams(location.search).get("mensaje") || "";
+// si el link se pegó dos veces, el mensaje trae otra URL pegada: se corta ahí
+const MENSAJE = (new URLSearchParams(location.search).get("mensaje") || "")
+  .split(/https?:\/\//)[0].trim().slice(0, 140);
 const RAMPA = "1742359608";          // dígitos de menos a más "tinta"
 const cv = document.getElementById("c");
 const ctx = cv.getContext("2d");
@@ -388,11 +390,22 @@ function pintar(tiempo) {
   if (MENSAJE) {
     const a = lim((tiempo - 4.5) / 1.5, 0, 1);
     if (a > 0) {
-      const t = Math.max(14, Math.min(28, W / 25));
+      const t = Math.max(16, Math.min(28, W / 22));
       ctx.font = `italic ${t}px Georgia, serif`;
       ctx.textAlign = "center";
       ctx.fillStyle = `rgba(255, 215, 235, ${a})`;
-      ctx.fillText(MENSAJE, W / 2, Math.min(H - t - 24, ARRIBA + 1.22 * U));
+      // partir el mensaje en renglones que quepan en la pantalla
+      const renglones = [];
+      let actual = "";
+      for (const palabra of MENSAJE.split(/\s+/)) {
+        const prueba = actual ? actual + " " + palabra : palabra;
+        if (actual && ctx.measureText(prueba).width > W * 0.88) { renglones.push(actual); actual = palabra; }
+        else actual = prueba;
+      }
+      if (actual) renglones.push(actual);
+      const alto = t * 1.3;
+      const y0 = Math.min(H - renglones.length * alto - 28, ARRIBA + 1.22 * U);
+      renglones.forEach((r, j) => ctx.fillText(r, W / 2, y0 + j * alto, W * 0.94));
       ctx.textAlign = "left";
       ctx.font = `bold ${tam}px Consolas, Menlo, "DejaVu Sans Mono", monospace`;
     }
