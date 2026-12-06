@@ -119,7 +119,7 @@ const PARAMS = new URLSearchParams(location.search);
 const delLink = k => (PARAMS.get(k) || "").split(/https?:\/\//)[0].replace(/_+/g, " ").trim();
 
 // Nombre o apodo para la portada: "Ana, tienes un regalo"  (o en el link: ?para=Ana)
-const NOMBRE = delLink("para") || "";
+const NOMBRE = delLink("para") || "Anacelis";
 // Fecha en que empezó todo, AAAA-MM-DD, para el contador  (o en el link: ?desde=2024-02-14)
 const FECHA_INICIO = delLink("desde") || "2026-04-05";
 // Foto que se convierte en números en el final secreto (guárdala junto a index.html)
