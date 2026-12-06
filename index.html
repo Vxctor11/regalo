@@ -43,8 +43,10 @@
 // ============================================================
 
 // si el link se pegó dos veces, el mensaje trae otra URL pegada: se corta ahí
+// WhatsApp corta los links en el primer espacio, así que las palabras pueden ir
+// unidas con "+" o "_":  ?mensaje=para_ti_mi_amor
 const MENSAJE = (new URLSearchParams(location.search).get("mensaje") || "")
-  .split(/https?:\/\//)[0].trim().slice(0, 140);
+  .split(/https?:\/\//)[0].replace(/_+/g, " ").trim().slice(0, 140);
 const RAMPA = "1742359608";          // dígitos de menos a más "tinta"
 const cv = document.getElementById("c");
 const ctx = cv.getContext("2d");
@@ -280,6 +282,9 @@ function dibujarBoton(b, k, tiempo) {
   if (crece <= 0) return;
   const x0 = CX + bx * U + Math.sin(tiempo * 0.8 + k) * 0.01 * U, y0 = ARRIBA + by * U + lg * U;
   const ang = -Math.PI / 2 + ang0 + 0.06 * Math.sin(tiempo * 0.8 + k);
+  // tallo desde el amarre hasta la base del botón
+  const nx = CX, ny = ARRIBA + 0.86 * U;
+  linea(nx, ny, nx + (x0 - nx) * crece, ny + (y0 - ny) * crece, [60, 150, 65], 0.8, 2);
   dibujarHoja([ (x0 - CX) / U, (y0 - ARRIBA) / U, ang, lg, 0.022, 0 ], tiempo, crece);
   // punta rosada del botón
   const t0 = 0.55, L = lg * U * crece;
