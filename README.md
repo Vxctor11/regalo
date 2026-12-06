@@ -16,7 +16,7 @@ con manchas, estambres, hojas, tallos y un listón amarrando el ramo.
 - el viento se lleva pétalos de números que caen despacio
 - al tocar una flor suelta una explosión de números; el dedo o el mouse dejan una estela de chispitas
 - el mensaje se escribe letra por letra con cursor, como en una terminal
-- al compartir el link sale una vista previa (`og.png`) que dice “tienes un regalo” sin mostrar el ramo
+- al compartir el link sale una vista previa (`og.jpg`) que dice “tienes un regalo” sin mostrar el ramo
 - se adapta al tamaño de la pantalla (también en el celular)
 - **música lo-fi** generada en vivo con Web Audio (sin archivos de audio): acordes
   Fmaj9 → Em9 → Dm9 → Cmaj9 a 74 bpm con swing, bajo, batería suave, melodía
