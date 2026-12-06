@@ -25,7 +25,8 @@ portada se salta sola. El botón **♪ lofi** pausa y reanuda la música, y un c
 el ramo lo hace volver a florecer. Para cambiar el ramo, edita
 `PALETAS`, `FLORES`, `BOTONES` y `HOJAS` al principio del `<script>`.
 
-Puedes poner un mensaje debajo del ramo con `?mensaje=`. Une las palabras con `_`
+Debajo del ramo sale “para ti mi amor, feliz día y que siempre florezcas bonito”
+(se cambia en `MENSAJE_PREDETERMINADO`). Para otro mensaje usa `?mensaje=` y une las palabras con `_`
 (WhatsApp corta los links en el primer espacio):
 
 ```
