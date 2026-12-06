@@ -1,4 +1,6 @@
-# 🌸 lirios
+# 🎁 regalo
+
+En línea: https://vxctor11.github.io/regalo/
 
 Un ramo de lirios de colores dibujado con números en la terminal.
 
@@ -36,7 +38,7 @@ Debajo del ramo sale “para ti mi amor, feliz día y que siempre florezcas boni
 (WhatsApp corta los links en el primer espacio):
 
 ```
-https://vxctor11.github.io/lirios/?mensaje=para_ti_mi_amor
+https://vxctor11.github.io/regalo/?mensaje=para_ti_mi_amor
 ```
 
 Para publicarlo:
