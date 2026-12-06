@@ -52,13 +52,54 @@
   #portada .titulo { font: italic 26px Georgia, serif; }
   #portada .toca { font-size: 14px; color: #a890b0; letter-spacing: 2px; }
   @keyframes latir { 50% { transform: scale(1.12); } }
+  /* botones y textos extra */
+  .boton { padding: 6px 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.06);
+           color: #d8c8e0; border: 1px solid #3a3040; font: 13px Consolas, Menlo, monospace; cursor: pointer; }
+  .boton:hover { background: rgba(255, 255, 255, 0.12); }
+  #guardar { position: fixed; top: 48px; right: 12px; z-index: 6; }
+  #sobre { position: fixed; top: 10px; left: 12px; z-index: 6; font-size: 26px; background: none; border: none;
+           cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 1s;
+           filter: drop-shadow(0 0 6px #ff7ab8); }
+  #sobre.visible { opacity: 1; pointer-events: auto; animation: latir 2s ease-in-out infinite; }
+  #contador { position: fixed; top: 50px; left: 14px; z-index: 6; pointer-events: none;
+              font: 12px Consolas, Menlo, monospace; color: #e8c4da; text-shadow: 0 0 8px #ff5fa8;
+              max-width: calc(100% - 140px); }
+  #carta { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center;
+           background: rgba(0, 0, 0, 0.72); }
+  #carta.visible { display: flex; }
+  #carta .hoja { position: relative; width: calc(100% - 40px); max-width: 520px; max-height: 80vh; overflow: auto;
+                 box-sizing: border-box; padding: 30px 26px; border-radius: 14px; background: #120c16;
+                 border: 1px solid #4a2a48; box-shadow: 0 0 40px rgba(255, 80, 160, 0.25);
+                 color: #f6dfec; font: italic 18px/1.6 Georgia, serif; white-space: pre-wrap; }
+  #carta .texto.escribiendo::after { content: "▌"; color: #ff8cc6; animation: parpadeo 0.8s steps(1) infinite; }
+  #carta .cerrar { position: absolute; top: 6px; right: 10px; background: none; border: none; color: #c8a8c0;
+                   font: 26px Georgia, serif; cursor: pointer; }
+  @keyframes parpadeo { 50% { opacity: 0; } }
+  #final { position: fixed; left: 0; right: 0; bottom: 9%; z-index: 6; text-align: center; padding: 0 16px;
+           display: none; }
+  #final.visible { display: block; animation: aparecer 1.5s ease-out 1.2s both; }
+  #final .texto { font: italic clamp(20px, 5.5vw, 34px) Georgia, serif; color: #ffe0ef;
+                  text-shadow: 0 0 14px #ff3f96, 0 0 4px #ff3f96; }
+  #final .botones { margin-top: 16px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  @keyframes aparecer { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <canvas id="brillo"></canvas>
 <button id="musica">♪ lofi</button>
+<button id="guardar" class="boton">⤓ guardar</button>
+<button id="sobre" title="una carta para ti">✉</button>
+<div id="contador"></div>
 <div id="ayuda">toca una flor ✨ · toca el fondo para volver a florecer</div>
+<div id="carta"><div class="hoja"><button class="cerrar" aria-label="cerrar">×</button><div class="texto"></div></div></div>
+<div id="final">
+  <div class="texto"></div>
+  <div class="botones">
+    <button id="verFoto" class="boton" hidden>📷 nuestra foto</button>
+    <button id="volver" class="boton">🌸 volver al ramo</button>
+  </div>
+</div>
 <div id="portada">
   <div class="flor">🎁</div>
   <div class="titulo">tienes un regalo</div>
@@ -71,6 +112,33 @@
 //  Todo se dibuja en una cuadrícula de caracteres: cada celda
 //  es un dígito cuyo color y "densidad" salen de la escena.
 // ============================================================
+
+// ======================= PERSONALIZA AQUÍ =======================
+const PARAMS = new URLSearchParams(location.search);
+// lee un parámetro del link: "_" = espacio; si el link se pegó dos veces, corta la URL repetida
+const delLink = k => (PARAMS.get(k) || "").split(/https?:\/\//)[0].replace(/_+/g, " ").trim();
+
+// Nombre o apodo para la portada: "Ana, tienes un regalo"  (o en el link: ?para=Ana)
+const NOMBRE = delLink("para") || "";
+// Fecha en que empezó todo, AAAA-MM-DD, para el contador  (o en el link: ?desde=2024-02-14)
+const FECHA_INICIO = delLink("desde") || "";
+// Foto que se convierte en números en el final secreto (guárdala junto a index.html)
+const FOTO = "foto.jpg";
+// Mensaje del final secreto (sale al tocar las 11 flores)
+const FINAL_MENSAJE = "te quiero más que a todas las flores del mundo";
+// Carta escondida en el sobre ✉
+const CARTA = `Para ti:
+
+No sabía cómo decirte todo lo que siento, así que lo escribí con números, flores y un poquito de código.
+
+Cada lirio de este ramo es un momento contigo que me hizo sonreír. Algunos son de colores fuertes, como los días en que todo es fiesta; otros son blancos y tranquilos, como esas tardes en las que no hacía falta decir nada.
+
+Gracias por ser como eres, por tu risa y por cada día a tu lado.
+
+Este ramo no se marchita: cada vez que lo abras, vuelve a florecer. Igual que lo que siento por ti.
+
+Con todo mi cariño ♡`;
+// ================================================================
 
 // si el link se pegó dos veces, el mensaje trae otra URL pegada: se corta ahí
 // WhatsApp corta los links en el primer espacio, así que las palabras pueden ir
@@ -170,6 +238,7 @@ function mezclar(a, b, t) {
 // ---------- cuadrícula ----------
 let W, H, dpr, tam, cw, ch, cols, filas, N, U, CX, ARRIBA;
 let R_, G_, B_, L_, F_, C_, estrellas = [];
+let atenuar = 1;   // en el final secreto el ramo se apaga para dejar ver el corazón
 
 function redimensionar() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -200,7 +269,7 @@ function punto(px, py, rgb, l, chr = 0) {
   if (c < 0 || c >= cols || r < 0 || r >= filas) return;
   const i = r * cols + c;
   // la luz cambia el color poco; la densidad del dígito hace el resto
-  const b = 0.55 + 0.5 * l;
+  const b = (0.55 + 0.5 * l) * atenuar;
   // más saturación: separar cada canal del gris
   const gris = (rgb[0] + rgb[1] + rgb[2]) / 3, s = 1.35;
   R_[i] = (gris + (rgb[0] - gris) * s) * b;
@@ -457,6 +526,8 @@ function escena(tiempo, dt) {
     R_[s.i] = 200 * l; G_[s.i] = 210 * l; B_[s.i] = 255 * l; L_[s.i] = l; F_[s.i] = 1; C_[s.i] = s.ch;
   }
   moverFugaces(dt);   // detrás del ramo
+  const tf = modoFinal ? (performance.now() - modoFinal) / 1000 : -1;
+  atenuar = modoFinal ? 1 - 0.88 * suave(lim(tf / 1.2, 0, 1)) : 1;
   const crece = suave(lim((tiempo - 0.1) / 1.4, 0, 1));
   const nx = CX, ny = ARRIBA + 0.86 * U, fondo = ARRIBA + 1.2 * U;
   // tallos de abajo
@@ -476,7 +547,89 @@ function escena(tiempo, dt) {
           j % 2 ? [190, 140, 60] : [240, 200, 110], crece);
   moverPolen(dt, tiempo);
   moverCaidos(dt, tiempo);
+  atenuar = 1;
+  if (modoFinal) dibujarFinal(tf, dt);
   moverChispas(dt);
+}
+
+// ============================================================
+//  Final secreto: al tocar las 11 flores el ramo se apaga, se
+//  forma un corazón de números y hay fuegos artificiales.
+// ============================================================
+const tocadas = new Set();
+let modoFinal = null;        // momento en que empezó (performance.now) o null
+let verFotoModo = false, fotoDesde = 0, proximoCohete = 0;
+const COLORES_FUEGO = [[255, 80, 150], [255, 200, 70], [150, 120, 255], [80, 220, 255], [255, 120, 60], [255, 255, 255]];
+
+function dibujarFinal(tf, dt) {
+  if ((proximoCohete -= dt) <= 0 && tf > 0.8) {
+    proximoCohete = 0.45 + Math.random() * 0.7;
+    fuegoArtificial(W * (0.1 + Math.random() * 0.8), H * (0.06 + Math.random() * 0.34));
+  }
+  if (verFotoModo && fotoImg) dibujarFoto(); else dibujarCorazon(tf);
+}
+
+function fuegoArtificial(x, y) {
+  const col = COLORES_FUEGO[Math.random() * COLORES_FUEGO.length | 0];
+  for (let i = 0; i < 75; i++)
+    chispa(x, y, mezclar(col, [255, 255, 255], Math.random() * 0.4), (90 + Math.random() * 90) * U / 600, true);
+}
+
+function dibujarCorazon(tf) {
+  const crece = suave(lim((tf - 0.3) / 1.6, 0, 1));
+  if (crece <= 0) return;
+  const S = Math.min(W * 0.36, H * 0.24) * crece * (1 + 0.05 * pulso + 0.025 * Math.sin(tf * 3));
+  const cx = W / 2, cy = H * 0.4;
+  const c0 = Math.max(0, Math.floor((cx - S * 1.3) / cw)), c1 = Math.min(cols - 1, Math.ceil((cx + S * 1.3) / cw));
+  const r0 = Math.max(0, Math.floor((cy - S * 1.4) / ch)), r1 = Math.min(filas - 1, Math.ceil((cy + S * 1.4) / ch));
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const x = ((c + 0.5) * cw - cx) / S, y = -((r + 0.5) * ch - cy) / S + 0.1;
+      const a = x * x + y * y - 1, v = a * a * a - x * x * y * y * y;   // ecuación del corazón
+      if (v > 0) continue;
+      const prof = Math.min(1, -v * 4);
+      let rgb = mezclar([185, 12, 55], [255, 95, 165], lim(0.5 + y * 0.35 - x * 0.15, 0, 1));
+      let l = 0.45 + 0.55 * prof;
+      const reflejo = Math.hypot(x + 0.45, y - 0.55);
+      if (reflejo < 0.22) { rgb = mezclar(rgb, [255, 235, 245], 1 - reflejo / 0.22); l = 1; }
+      punto((c + 0.5) * cw, (r + 0.5) * ch, rgb, l * (0.9 + 0.2 * ruido(c, r, 77)));
+    }
+  }
+}
+
+// ---------- foto convertida en números ----------
+let fotoImg = null, fotoCache = null;
+function cargarFoto(src) {
+  const img = new Image();
+  img.onload = () => { fotoImg = img; fotoCache = null; verFotoBtn.hidden = false; };
+  img.onerror = () => { fotoImg = null; verFotoBtn.hidden = true; };
+  img.src = src;
+}
+function muestrearFoto() {
+  const esc = Math.min(W * 0.84 / fotoImg.width, H * 0.56 / fotoImg.height);
+  const nc = Math.max(1, Math.floor(fotoImg.width * esc / cw)), nr = Math.max(1, Math.floor(fotoImg.height * esc / ch));
+  const t = document.createElement("canvas");
+  t.width = nc; t.height = nr;
+  const g = t.getContext("2d");
+  g.drawImage(fotoImg, 0, 0, nc, nr);
+  let datos;
+  try { datos = g.getImageData(0, 0, nc, nr).data; } catch (e) { return null; }   // imagen de otro sitio
+  return { nc, nr, datos, x0: (W - nc * cw) / 2, y0: Math.max(16, H * 0.4 - nr * ch / 2), W, H };
+}
+function dibujarFoto() {
+  if (!fotoCache || fotoCache.W !== W || fotoCache.H !== H) fotoCache = muestrearFoto();
+  if (!fotoCache) return;
+  const { nc, nr, datos, x0, y0 } = fotoCache;
+  const revela = (performance.now() - fotoDesde) / 1800;   // aparece de arriba hacia abajo
+  for (let r = 0; r < nr; r++) {
+    if (r / nr > revela) break;
+    for (let c = 0; c < nc; c++) {
+      const k = (r * nc + c) * 4;
+      const rgb = [datos[k], datos[k + 1], datos[k + 2]];
+      const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+      punto(x0 + (c + 0.5) * cw, y0 + (r + 0.5) * ch, mezclar(rgb, [255, 255, 255], 0.08), 0.15 + 0.85 * lum);
+    }
+  }
 }
 
 function pintar(tiempo) {
@@ -493,7 +646,7 @@ function pintar(tiempo) {
     ctx.fillStyle = `rgb(${R_[i]},${G_[i]},${B_[i]})`;
     ctx.fillText(chr, (i % cols) * cw, ((i / cols) | 0) * ch);
   }
-  if (MENSAJE) {
+  if (MENSAJE && !modoFinal) {
     const INICIO_TEXTO = 4.6, LETRAS_POR_SEG = 15;
     if (tiempo > INICIO_TEXTO) {
       const t = Math.max(16, Math.min(28, W / 22));
@@ -719,7 +872,13 @@ function florEn(x, y) {
 
 cv.addEventListener("click", e => {
   if (!musicaTocada) alternarMusica();
+  if (modoFinal) { fuegoArtificial(e.clientX, e.clientY); return; }   // en el final: fuegos donde toques
   const f = florEn(e.clientX, e.clientY);
+  if (f && performance.now() - inicio > 3500) {
+    tocadas.add(FLORES.indexOf(f));
+    actualizarAyuda();
+    if (tocadas.size === FLORES.length) setTimeout(iniciarFinal, 1600);
+  }
   if (f && performance.now() - inicio > 3500) {
     // tocar una flor: se abre un poco más y suelta una explosión de números
     f.toque = 1;
@@ -744,6 +903,109 @@ cv.addEventListener("pointermove", e => {
     chispa(e.clientX, e.clientY, COLORES_CHISPA[Math.random() * COLORES_CHISPA.length | 0], 35);
 });
 
+// ---------- final secreto: entrar y salir ----------
+const ayuda = document.getElementById("ayuda");
+const finalEl = document.getElementById("final");
+const verFotoBtn = document.getElementById("verFoto");
+finalEl.querySelector(".texto").textContent = FINAL_MENSAJE;
+
+function actualizarAyuda() {
+  ayuda.textContent = tocadas.size
+    ? `✨ ${tocadas.size}/${FLORES.length} flores · ${tocadas.size < FLORES.length ? "sigue tocando…" : "✨"}`
+    : "toca una flor ✨ · toca el fondo para volver a florecer";
+}
+function iniciarFinal() {
+  if (modoFinal) return;
+  modoFinal = performance.now();
+  verFotoModo = false; proximoCohete = 0;
+  document.querySelectorAll(".frase").forEach(el => el.remove());
+  finalEl.classList.add("visible");
+  ayuda.style.display = "none";
+}
+function salirFinal() {
+  modoFinal = null; verFotoModo = false;
+  finalEl.classList.remove("visible");
+  ayuda.style.display = "";
+  tocadas.clear(); actualizarAyuda();
+  inicio = performance.now(); polen.length = 0; caidos.length = 0; chispas.length = 0;
+}
+verFotoBtn.addEventListener("click", () => {
+  verFotoModo = !verFotoModo; fotoDesde = performance.now();
+  verFotoBtn.textContent = verFotoModo ? "💗 ver el corazón" : "📷 nuestra foto";
+});
+document.getElementById("volver").addEventListener("click", salirFinal);
+cargarFoto(FOTO);
+
+// ---------- contador de tiempo juntos ----------
+const contadorEl = document.getElementById("contador");
+function textoContador() {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(FECHA_INICIO)) return "";
+  const [aa, mm, dd] = FECHA_INICIO.split("-").map(Number);
+  const ahora = new Date();
+  let a = ahora.getFullYear() - aa, m = ahora.getMonth() + 1 - mm, d = ahora.getDate() - dd;
+  if (d < 0) { m--; d += new Date(ahora.getFullYear(), ahora.getMonth(), 0).getDate(); }
+  if (m < 0) { a--; m += 12; }
+  if (a < 0) return "";
+  const partes = [];
+  if (a) partes.push(`${a} ${a === 1 ? "año" : "años"}`);
+  if (m) partes.push(`${m} ${m === 1 ? "mes" : "meses"}`);
+  partes.push(`${d} ${d === 1 ? "día" : "días"}`);
+  const dos = n => String(n).padStart(2, "0");
+  return `llevamos ${partes.join(", ")} · ${dos(ahora.getHours())}:${dos(ahora.getMinutes())}:${dos(ahora.getSeconds())} ♡`;
+}
+function actualizarContador() { contadorEl.textContent = textoContador(); }
+actualizarContador();
+setInterval(actualizarContador, 1000);
+
+// ---------- carta escondida ----------
+const sobre = document.getElementById("sobre");
+const cartaEl = document.getElementById("carta");
+const cartaTexto = cartaEl.querySelector(".texto");
+let escribiendo = null;
+function abrirCarta() {
+  cartaEl.classList.add("visible");
+  cartaTexto.classList.add("escribiendo");
+  let i = 0;
+  clearInterval(escribiendo);
+  escribiendo = setInterval(() => {                 // se teclea como en la terminal
+    i += 2;
+    cartaTexto.textContent = CARTA.slice(0, i);
+    if (i >= CARTA.length) { clearInterval(escribiendo); cartaTexto.classList.remove("escribiendo"); }
+  }, 35);
+}
+function cerrarCarta() { clearInterval(escribiendo); cartaEl.classList.remove("visible"); }
+sobre.addEventListener("click", abrirCarta);
+cartaEl.querySelector(".cerrar").addEventListener("click", cerrarCarta);
+cartaEl.addEventListener("click", e => {
+  if (e.target === cartaEl) cerrarCarta();           // tocar afuera cierra
+  else if (cartaTexto.classList.contains("escribiendo")) {   // tocar la carta la muestra completa
+    clearInterval(escribiendo); cartaTexto.textContent = CARTA; cartaTexto.classList.remove("escribiendo");
+  }
+});
+
+// ---------- guardar una imagen del ramo ----------
+document.getElementById("guardar").addEventListener("click", async () => {
+  const c = document.createElement("canvas");
+  c.width = cv.width; c.height = cv.height;
+  const g = c.getContext("2d");
+  g.drawImage(cv, 0, 0);
+  g.globalCompositeOperation = "screen"; g.globalAlpha = 0.7;   // el resplandor
+  g.drawImage(brillo, 0, 0, c.width, c.height);
+  const blob = await new Promise(r => c.toBlob(r, "image/png"));
+  const archivo = new File([blob], "regalo.png", { type: "image/png" });
+  // en el celular abre el menú de compartir (desde ahí se guarda en Fotos)
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [archivo] })) {
+    try { await navigator.share({ files: [archivo] }); return; }
+    catch (err) { if (err.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "regalo.png"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
+
+// ---------- nombre en la portada ----------
+document.querySelector("#portada .titulo").textContent = NOMBRE ? `${NOMBRE}, tienes un regalo` : "tienes un regalo";
+
 // Portada: los navegadores no dejan sonar audio hasta que la persona toca la página.
 // Si este navegador sí lo permite, se abre solo; si no, el toque en la portada
 // arranca la música y el ramo empieza a crecer al mismo tiempo.
@@ -753,6 +1015,7 @@ function abrir() {
   portada.classList.add("fuera");
   if (!musica.sonando) alternarMusica();
   inicio = performance.now(); polen.length = 0;
+  setTimeout(() => sobre.classList.add("visible"), 7000);   // el sobre aparece cuando ya floreció
 }
 portada.addEventListener("click", abrir);
 addEventListener("keydown", abrir);

@@ -41,6 +41,25 @@ Debajo del ramo sale “para ti mi amor, feliz día y que siempre florezcas boni
 https://vxctor11.github.io/regalo/?mensaje=para_ti_mi_amor
 ```
 
+### Sorpresas
+
+- **Final secreto:** al tocar las 11 flores, el ramo se apaga y aparece un corazón de
+  números con fuegos artificiales y el mensaje `FINAL_MENSAJE`.
+- **Foto en números:** si subes una `foto.jpg` al repo, en el final sale el botón
+  “📷 nuestra foto” y la foto se dibuja con dígitos.
+- **Carta escondida:** a los pocos segundos aparece un sobre ✉ que abre la carta `CARTA`,
+  escrita letra por letra.
+- **Contador:** cuánto tiempo llevan juntos, actualizado cada segundo.
+- **Nombre en la portada:** “Ana, tienes un regalo”.
+- **⤓ guardar:** descarga (o comparte en el celular) una imagen del ramo.
+
+Todo se cambia en el bloque `PERSONALIZA AQUÍ` al inicio del `<script>`. El nombre y
+la fecha también van en el link:
+
+```
+https://vxctor11.github.io/regalo/?para=Ana&desde=2024-02-14
+```
+
 Para publicarlo:
 
 1. Sube el repo a GitHub.
