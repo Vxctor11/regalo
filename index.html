@@ -677,7 +677,11 @@ function pintar(tiempo) {
       }
       if (Math.floor(tiempo * 2.2) % 2 === 0) {   // cursor parpadeante
         ctx.fillStyle = "rgb(255, 150, 200)";
-        ctx.fillRect(cx + 3, cy - t * 0.78, t * 0.45, t * 0.95);
+        // medir la letra real (cada celular usa otra fuente) para que el cursor
+        // vaya de lo alto de una "b" a la línea base, igual que el texto
+        const m = ctx.measureText("Hb");
+        const y1 = cy - m.actualBoundingBoxAscent, y2 = cy + m.actualBoundingBoxDescent + t * 0.06;
+        ctx.fillRect(cx + 3, y1, t * 0.45, y2 - y1);
       }
       ctx.font = `bold ${tam}px Consolas, Menlo, "DejaVu Sans Mono", monospace`;
     }
