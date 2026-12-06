@@ -7,6 +7,10 @@
 <style>
   html, body { margin: 0; height: 100%; background: #07070a; overflow: hidden; }
   canvas { display: block; cursor: pointer; }
+  #c { filter: saturate(1.3) contrast(1.08); }
+  /* resplandor: copia pequeña y desenfocada del dibujo, sumada encima con "screen" */
+  #brillo { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none;
+            filter: blur(7px) saturate(1.8) brightness(1.1); mix-blend-mode: screen; opacity: 0.75; }
   #ayuda { position: fixed; bottom: 8px; width: 100%; text-align: center; color: #44444c;
            font: 11px Consolas, Menlo, monospace; pointer-events: none; }
   #musica { position: fixed; top: 12px; right: 12px; padding: 6px 12px; border-radius: 16px;
@@ -27,6 +31,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<canvas id="brillo"></canvas>
 <button id="musica">♪ lofi</button>
 <div id="ayuda">clic para volver a florecer</div>
 <div id="portada">
@@ -52,6 +57,8 @@ const MENSAJE = (new URLSearchParams(location.search).get("mensaje") || "")
 const RAMPA = "1742359608";          // dígitos de menos a más "tinta"
 const cv = document.getElementById("c");
 const ctx = cv.getContext("2d");
+const brillo = document.getElementById("brillo");
+const bctx = brillo.getContext("2d");
 
 // ---------- paletas: garganta, medio, punta, manchas, borde ----------
 const PALETAS = {
@@ -130,6 +137,7 @@ function redimensionar() {
   W = innerWidth; H = innerHeight;
   cv.width = W * dpr; cv.height = H * dpr;
   cv.style.width = W + "px"; cv.style.height = H + "px";
+  brillo.width = Math.ceil(W / 3); brillo.height = Math.ceil(H / 3);
   tam = lim(Math.min(W, H) / 105, 5, 9);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.font = `bold ${tam}px Consolas, Menlo, "DejaVu Sans Mono", monospace`;
@@ -152,8 +160,13 @@ function punto(px, py, rgb, l, chr = 0) {
   const c = Math.floor(px / cw), r = Math.floor(py / ch);
   if (c < 0 || c >= cols || r < 0 || r >= filas) return;
   const i = r * cols + c;
-  const b = 0.4 + 0.6 * l;  // la luz cambia el color poco; la densidad del dígito hace el resto
-  R_[i] = rgb[0] * b; G_[i] = rgb[1] * b; B_[i] = rgb[2] * b;
+  // la luz cambia el color poco; la densidad del dígito hace el resto
+  const b = 0.55 + 0.5 * l;
+  // más saturación: separar cada canal del gris
+  const gris = (rgb[0] + rgb[1] + rgb[2]) / 3, s = 1.35;
+  R_[i] = (gris + (rgb[0] - gris) * s) * b;
+  G_[i] = (gris + (rgb[1] - gris) * s) * b;
+  B_[i] = (gris + (rgb[2] - gris) * s) * b;
   L_[i] = l; F_[i] = 1; C_[i] = chr;
 }
 
@@ -195,9 +208,9 @@ function dibujarHoja(h, tiempo, crece) {
       const f = forma(dx * ca + dy * sa, -dx * sa + dy * ca, L, A, curva);
       if (!f) continue;
       const [t, s] = f;
-      let rgb = mezclar([25, 85, 35], [125, 205, 95], 0.25 + t * 0.6);
+      let rgb = mezclar([18, 66, 30], [90, 165, 75], 0.25 + t * 0.6);
       let l = 0.55 + 0.45 * (1 - s * s);
-      if (Math.abs(s) < 0.12) { rgb = mezclar(rgb, [190, 240, 160], 0.5); }
+      if (Math.abs(s) < 0.12) { rgb = mezclar(rgb, [160, 215, 140], 0.45); }
       if (s > 0) l *= 0.8;
       punto((c + 0.5) * cw, (r + 0.5) * ch, rgb, l * (0.9 + 0.2 * ruido(c, r, 3)));
     }
@@ -286,7 +299,7 @@ function dibujarBoton(b, k, tiempo) {
   const ang = -Math.PI / 2 + ang0 + 0.06 * Math.sin(tiempo * 0.8 + k);
   // tallo desde el amarre hasta la base del botón
   const nx = CX, ny = ARRIBA + 0.86 * U;
-  linea(nx, ny, nx + (x0 - nx) * crece, ny + (y0 - ny) * crece, [60, 150, 65], 0.8, 2);
+  linea(nx, ny, nx + (x0 - nx) * crece, ny + (y0 - ny) * crece, [45, 118, 52], 0.8, 2);
   dibujarHoja([ (x0 - CX) / U, (y0 - ARRIBA) / U, ang, lg, 0.022, 0 ], tiempo, crece);
   // punta rosada del botón
   const t0 = 0.55, L = lg * U * crece;
@@ -364,11 +377,11 @@ function escena(tiempo, dt) {
   const nx = CX, ny = ARRIBA + 0.86 * U, fondo = ARRIBA + 1.2 * U;
   // tallos de abajo
   for (let i = -3; i <= 3; i++)
-    linea(nx + i * cw * 0.7, ny, nx + i * cw * 1.6, ny + (fondo - ny) * Math.min(1, crece * 3), [55, 140, 60], 0.75);
+    linea(nx + i * cw * 0.7, ny, nx + i * cw * 1.6, ny + (fondo - ny) * Math.min(1, crece * 3), [40, 108, 48], 0.75);
   // tallos hacia las flores (crecen desde el nudo)
   FLORES.forEach(f => {
     const fx = CX + f.x * U + Math.sin(tiempo * 0.75 + f.fase) * 0.008 * U * (1 - f.y), fy = ARRIBA + f.y * U;
-    linea(nx, ny, nx + (fx - nx) * crece, ny + (fy - ny) * crece, [60, 150, 65], 0.8, 2);
+    linea(nx, ny, nx + (fx - nx) * crece, ny + (fy - ny) * crece, [45, 118, 52], 0.8, 2);
   });
   HOJAS.forEach(h => dibujarHoja(h, tiempo, crece));
   BOTONES.forEach((b, k) => dibujarBoton(b, k, tiempo));
@@ -427,6 +440,8 @@ function cuadro(ahora) {
     pulso *= 0.82;
     escena(tiempo, dt);
     pintar(tiempo);
+    bctx.clearRect(0, 0, brillo.width, brillo.height);
+    bctx.drawImage(cv, 0, 0, brillo.width, brillo.height);
   }
   requestAnimationFrame(cuadro);
 }
