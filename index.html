@@ -121,7 +121,7 @@ const delLink = k => (PARAMS.get(k) || "").split(/https?:\/\//)[0].replace(/_+/g
 // Nombre o apodo para la portada: "Ana, tienes un regalo"  (o en el link: ?para=Ana)
 const NOMBRE = delLink("para") || "";
 // Fecha en que empezó todo, AAAA-MM-DD, para el contador  (o en el link: ?desde=2024-02-14)
-const FECHA_INICIO = delLink("desde") || "";
+const FECHA_INICIO = delLink("desde") || "2026-04-05";
 // Foto que se convierte en números en el final secreto (guárdala junto a index.html)
 const FOTO = "foto.jpg";
 // Mensaje del final secreto (sale al tocar las 11 flores)
