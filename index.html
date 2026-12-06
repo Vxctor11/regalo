@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ramo de lirios</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07070a; overflow: hidden; }
+  canvas { display: block; cursor: pointer; }
+  #ayuda { position: fixed; bottom: 8px; width: 100%; text-align: center; color: #44444c;
+           font: 11px Consolas, Menlo, monospace; pointer-events: none; }
+  #musica { position: fixed; top: 12px; right: 12px; padding: 6px 12px; border-radius: 16px;
+            background: rgba(255, 255, 255, 0.06); color: #d8c8e0; border: 1px solid #3a3040;
+            font: 13px Consolas, Menlo, monospace; cursor: pointer; }
+  #musica:hover { background: rgba(255, 255, 255, 0.12); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="musica">♪ lofi</button>
+<div id="ayuda">clic para música y para volver a florecer</div>
+<script>
+"use strict";
+// ============================================================
+//  Ramo de lirios hecho de números.
+//  Todo se dibuja en una cuadrícula de caracteres: cada celda
+//  es un dígito cuyo color y "densidad" salen de la escena.
+// ============================================================
+
+const MENSAJE = new URLSearchParams(location.search).get("mensaje") || "";
+const RAMPA = "1742359608";          // dígitos de menos a más "tinta"
+const cv = document.getElementById("c");
+const ctx = cv.getContext("2d");
+
+// ---------- paletas: garganta, medio, punta, manchas, borde ----------
+const PALETAS = {
+  rojo:     { g: [255, 205, 90],  m: [225, 35, 45],   p: [195, 22, 40],   mancha: [100, 8, 18] },
+  blanco:   { g: [185, 220, 115], m: [250, 246, 236], p: [242, 238, 238], mancha: null, borde: [255, 225, 215] },
+  rosa:     { g: [255, 240, 245], m: [228, 70, 150],  p: [236, 110, 175], mancha: [130, 15, 75], borde: [255, 228, 242] },
+  amarillo: { g: [255, 165, 35],  m: [255, 212, 45],  p: [250, 226, 95],  mancha: [150, 70, 20] },
+  vino:     { g: [240, 150, 60],  m: [160, 28, 58],   p: [125, 20, 48],   mancha: [60, 5, 22] },
+  durazno:  { g: [255, 215, 115], m: [255, 168, 112], p: [252, 205, 165], mancha: [170, 70, 40] },
+  magenta:  { g: [255, 225, 240], m: [200, 40, 120],  p: [175, 30, 105],  mancha: [90, 8, 50] },
+};
+
+// ---------- flores: x, y (en unidades del ramo), radio, paleta, giro, inclinación ----------
+const FLORES = [
+  [ 0.05, 0.06, 0.11, "magenta",  0.20, 0.60],
+  [-0.13, 0.20, 0.16, "blanco",  -0.35, 0.30],
+  [ 0.19, 0.19, 0.14, "amarillo", 0.55, 0.50],
+  [-0.30, 0.33, 0.12, "amarillo",-1.00, 0.60],
+  [ 0.01, 0.29, 0.17, "rojo",     0.10, 0.20],
+  [ 0.24, 0.40, 0.14, "vino",     0.85, 0.50],
+  [-0.18, 0.45, 0.16, "rosa",    -0.60, 0.40],
+  [ 0.12, 0.52, 0.17, "blanco",   0.30, 0.25],
+  [-0.28, 0.64, 0.13, "amarillo",-1.10, 0.55],
+  [ 0.28, 0.64, 0.12, "rojo",     1.20, 0.60],
+  [-0.03, 0.64, 0.17, "durazno",  0.05, 0.30],
+].map(([x, y, r, pal, rot, incl], i) => ({
+  x: x * 1.1, y, r: r * 0.88, pal: PALETAS[pal], rot, incl, fase: i * 1.7,
+  retraso: 1.1 + i * 0.22,
+  petalos: hacerPetalos(i),
+}));
+
+// botones cerrados en la punta del ramo
+const BOTONES = [[-0.06, -0.04, 0.10, -0.15], [0.14, -0.01, 0.09, 0.35], [-0.24, 0.10, 0.08, -0.6]];
+
+// hojas: x, y, ángulo, largo, ancho, curva
+const HOJAS = [
+  [-0.02, 0.86, -2.55, 0.38, 0.024, 0.12], [0.02, 0.86, -0.59, 0.38, 0.024, -0.12],
+  [-0.03, 0.90, -2.15, 0.30, 0.020, 0.08], [0.03, 0.90, -1.00, 0.31, 0.020, -0.08],
+  [-0.01, 0.97, -2.85, 0.24, 0.018, 0.14], [0.01, 0.97, -0.30, 0.24, 0.018, -0.14],
+];
+
+function hacerPetalos(semilla) {
+  const ps = [];
+  for (let i = 0; i < 6; i++) {
+    const exterior = i % 2 === 0;
+    let dif = i * Math.PI / 3;
+    if (dif > Math.PI) dif -= 2 * Math.PI;
+    ps.push({
+      dif: dif + (ruido(i, semilla, 7) - 0.5) * 0.25,
+      largo: (exterior ? 0.95 : 1.0) * (0.92 + ruido(i, semilla, 3) * 0.16),
+      ancho: exterior ? 0.23 : 0.29,
+      curva: (ruido(i, semilla, 5) - 0.5) * 0.3,
+    });
+  }
+  return ps;
+}
+
+// ---------- utilidades ----------
+function ruido(x, y, k) {
+  let h = Math.imul(x | 0, 73856093) ^ Math.imul(y | 0, 19349663) ^ Math.imul(k | 0, 83492791);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) & 0xffff) / 65536;
+}
+const lim = (v, a, b) => v < a ? a : v > b ? b : v;
+const suave = t => 1 - (1 - t) ** 3;
+function mezclar(a, b, t) {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+// ---------- cuadrícula ----------
+let W, H, dpr, tam, cw, ch, cols, filas, N, U, CX, ARRIBA;
+let R_, G_, B_, L_, F_, C_, estrellas = [];
+
+function redimensionar() {
+  dpr = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.width = W + "px"; cv.style.height = H + "px";
+  tam = lim(Math.min(W, H) / 105, 5, 9);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.font = `bold ${tam}px Consolas, Menlo, "DejaVu Sans Mono", monospace`;
+  cw = ctx.measureText("0").width;
+  ch = tam * 0.88;
+  cols = Math.ceil(W / cw); filas = Math.ceil(H / ch); N = cols * filas;
+  R_ = new Uint8ClampedArray(N); G_ = new Uint8ClampedArray(N); B_ = new Uint8ClampedArray(N);
+  L_ = new Float32Array(N); F_ = new Uint8Array(N); C_ = new Uint8Array(N);
+  U = Math.min(W / 1.0, H / 1.32);
+  CX = W / 2;
+  ARRIBA = (H - 1.26 * U) / 2 + 0.1 * U;
+  estrellas = [];
+  const n = Math.floor(N / 160);
+  for (let i = 0; i < n; i++)
+    estrellas.push({ i: Math.floor(Math.random() * N), fase: Math.random() * 7, vel: 0.5 + Math.random() * 2,
+                     ch: ".·+*"[Math.floor(Math.random() ** 3 * 4)].charCodeAt(0) });
+}
+
+function punto(px, py, rgb, l, chr = 0) {
+  const c = Math.floor(px / cw), r = Math.floor(py / ch);
+  if (c < 0 || c >= cols || r < 0 || r >= filas) return;
+  const i = r * cols + c;
+  const b = 0.4 + 0.6 * l;  // la luz cambia el color poco; la densidad del dígito hace el resto
+  R_[i] = rgb[0] * b; G_[i] = rgb[1] * b; B_[i] = rgb[2] * b;
+  L_[i] = l; F_[i] = 1; C_[i] = chr;
+}
+
+function linea(x0, y0, x1, y1, rgb, l, grosor = 1) {
+  const paso = Math.min(cw, ch) * 0.5;
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / paso);
+  for (let i = 0; i <= n; i++) {
+    const t = i / Math.max(1, n), x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+    const v = 0.85 + 0.3 * ruido(x / cw, y / ch, 11);
+    punto(x, y, rgb, l * v);
+    if (grosor > 1) punto(x + cw, y, rgb, l * v * 0.8);
+  }
+}
+
+// forma de pétalo / hoja: devuelve [t a lo largo, s a lo ancho] o null
+function forma(u, v, largo, ancho, curva) {
+  if (u < 0 || u > largo) return null;
+  const t = u / largo;
+  v -= curva * largo * t * t;
+  const w = ancho * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.7)), 0.8);
+  if (Math.abs(v) >= w) return null;
+  return [t, v / w];
+}
+
+// ---------- escena ----------
+function dibujarHoja(h, tiempo, crece) {
+  const [hx, hy, ang0, lg, an, curva] = h;
+  const x0 = CX + hx * U, y0 = ARRIBA + hy * U;
+  const ang = ang0 + 0.04 * Math.sin(tiempo * 0.9 + hx * 40 + ang0);
+  const L = lg * U * crece, A = an * U;
+  if (L < 2) return;
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  const x1 = x0 + ca * L, y1 = y0 + sa * L;
+  const c0 = Math.floor((Math.min(x0, x1) - A * 2) / cw), c1 = Math.ceil((Math.max(x0, x1) + A * 2) / cw);
+  const r0 = Math.floor((Math.min(y0, y1) - A * 2) / ch), r1 = Math.ceil((Math.max(y0, y1) + A * 2) / ch);
+  for (let r = Math.max(0, r0); r <= Math.min(filas - 1, r1); r++) {
+    for (let c = Math.max(0, c0); c <= Math.min(cols - 1, c1); c++) {
+      const dx = (c + 0.5) * cw - x0, dy = (r + 0.5) * ch - y0;
+      const f = forma(dx * ca + dy * sa, -dx * sa + dy * ca, L, A, curva);
+      if (!f) continue;
+      const [t, s] = f;
+      let rgb = mezclar([25, 85, 35], [125, 205, 95], 0.25 + t * 0.6);
+      let l = 0.55 + 0.45 * (1 - s * s);
+      if (Math.abs(s) < 0.12) { rgb = mezclar(rgb, [190, 240, 160], 0.5); }
+      if (s > 0) l *= 0.8;
+      punto((c + 0.5) * cw, (r + 0.5) * ch, rgb, l * (0.9 + 0.2 * ruido(c, r, 3)));
+    }
+  }
+}
+
+function dibujarFlor(f, k, tiempo) {
+  const aparece = lim((tiempo - f.retraso + 0.9) / 0.6, 0, 1);
+  if (aparece <= 0) return;
+  const e = suave(lim((tiempo - f.retraso) / 1.8, 0, 1));          // apertura
+  const vaiven = Math.sin(tiempo * 0.75 + f.fase);
+  const R = f.r * U * (0.35 + 0.65 * aparece) * (1 + 0.015 * Math.sin(tiempo * 1.3 + f.fase)) * (1 + 0.03 * pulso);
+  const cx = CX + f.x * U + vaiven * 0.008 * U * (1 - f.y);
+  const cy = ARRIBA + f.y * U;
+  const rho = f.rot + 0.05 * vaiven;
+  const aplasta = Math.max(0.4, Math.cos(f.incl));
+  const cr = Math.cos(rho), sr = Math.sin(rho);
+  const arriba = -Math.PI / 2;
+  const capullo = (1 - e) ** 1.5;
+
+  // pétalos ordenados de atrás hacia adelante
+  const ps = f.petalos.map(p => {
+    const a = arriba + p.dif * e;
+    return { ca: Math.cos(a), sa: Math.sin(a), L: R * p.largo * (0.45 + 0.55 * e),
+             A: R * p.ancho * (0.7 + 0.3 * e), curva: p.curva * e, atras: Math.sin(a) < 0 };
+  }).sort((a, b) => a.sa - b.sa);
+
+  const alcance = R * 1.15;
+  const c0 = Math.max(0, Math.floor((cx - alcance) / cw)), c1 = Math.min(cols - 1, Math.ceil((cx + alcance) / cw));
+  const r0 = Math.max(0, Math.floor((cy - alcance) / ch)), r1 = Math.min(filas - 1, Math.ceil((cy + alcance) / ch));
+  const pal = f.pal, grano = R * 0.045;
+
+  for (let r = r0; r <= r1; r++) {
+    for (let c = c0; c <= c1; c++) {
+      const dx = (c + 0.5) * cw - cx, dy = (r + 0.5) * ch - cy;
+      const lx = dx * cr + dy * sr, ly = (-dx * sr + dy * cr) / aplasta;
+      let hit = null, atras = false, uu = 0, vv = 0;
+      for (const p of ps) {
+        const u = lx * p.ca + ly * p.sa, v = -lx * p.sa + ly * p.ca;
+        const res = forma(u, v, p.L, p.A, p.curva);
+        if (res) { hit = res; atras = p.atras; uu = u; vv = v; }
+      }
+      let rgb, l;
+      if (hit) {
+        const [t, s] = hit;
+        rgb = t < 0.4 ? mezclar(pal.g, pal.m, t / 0.4) : mezclar(pal.m, pal.p, (t - 0.4) / 0.6);
+        if (pal.borde && Math.abs(s) > 0.65) rgb = mezclar(rgb, pal.borde, (Math.abs(s) - 0.65) / 0.35);
+        l = 0.62 + 0.38 * (1 - s * s);
+        if (Math.abs(s) > 0.8) l *= 0.5;                          // contorno
+        if (Math.abs(s) < 0.09 && t > 0.12) l *= 0.8;             // nervio
+        if (t > 0.86) l *= 0.75;                                  // punta enrollada
+        if (atras) l *= 0.68;
+        if (pal.mancha && t > 0.1 && t < 0.55 && Math.abs(s) < 0.75 &&
+            ruido(Math.round(uu / grano), Math.round(vv / grano), k) < 0.085) {
+          rgb = pal.mancha; l = 0.9;
+        }
+      } else if (lx * lx + ly * ly < (0.14 * R) ** 2) {
+        rgb = [175, 215, 105]; l = 0.85;                          // garganta verde
+      } else continue;
+      if (capullo > 0) rgb = mezclar(rgb, [110, 165, 75], capullo);
+      punto((c + 0.5) * cw, (r + 0.5) * ch, rgb, l * (0.9 + 0.2 * ruido(c, r, k)));
+    }
+  }
+
+  // estambres y pistilo
+  if (e > 0.6) {
+    const a = (e - 0.6) / 0.4;
+    const aPantalla = (x, y) => [cx + x * cr - y * aplasta * sr, cy + x * sr + y * aplasta * cr];
+    for (let j = 0; j < 7; j++) {
+      const ang = j < 6 ? j * Math.PI / 3 + Math.PI / 6 + (ruido(j, k, 9) - 0.5) * 0.5 : arriba + 0.3;
+      const lg = R * (j < 6 ? 0.55 : 0.66) * a;
+      const [x0, y0] = aPantalla(0, 0);
+      const [x1, y1] = aPantalla(Math.cos(ang) * lg, Math.sin(ang) * lg);
+      linea(x0, y0, x1, y1, [205, 235, 165], 0.75);
+      if (j < 6) { punto(x1, y1, [205, 95, 30], 1); punto(x1 + cw, y1, [150, 60, 20], 1); }
+      else punto(x1, y1, [120, 170, 60], 1, 56);
+    }
+  }
+}
+
+function dibujarBoton(b, k, tiempo) {
+  const [bx, by, lg, ang0] = b;
+  const crece = lim((tiempo - 1.0 - k * 0.3) / 1.0, 0, 1);
+  if (crece <= 0) return;
+  const x0 = CX + bx * U + Math.sin(tiempo * 0.8 + k) * 0.01 * U, y0 = ARRIBA + by * U + lg * U;
+  const ang = -Math.PI / 2 + ang0 + 0.06 * Math.sin(tiempo * 0.8 + k);
+  dibujarHoja([ (x0 - CX) / U, (y0 - ARRIBA) / U, ang, lg, 0.022, 0 ], tiempo, crece);
+  // punta rosada del botón
+  const t0 = 0.55, L = lg * U * crece;
+  for (let i = 0; i < 6; i++) {
+    const d = L * (t0 + i * 0.07);
+    punto(x0 + Math.cos(ang) * d, y0 + Math.sin(ang) * d, [220, 110, 150], 0.7 + i * 0.05);
+  }
+}
+
+// ---------- polen flotante ----------
+const polen = [];
+function moverPolen(dt, tiempo) {
+  if (tiempo > 3 && polen.length < 70 && Math.random() < dt * 14) {
+    const f = FLORES[Math.floor(Math.random() * FLORES.length)];
+    polen.push({ x: CX + f.x * U, y: ARRIBA + f.y * U, vx: (Math.random() - 0.5) * 12,
+                 vy: -8 - Math.random() * 14, vida: 0, max: 3 + Math.random() * 3 });
+  }
+  for (let i = polen.length - 1; i >= 0; i--) {
+    const p = polen[i];
+    p.vida += dt; p.x += (p.vx + Math.sin(p.vida * 2 + i) * 6) * dt; p.y += p.vy * dt;
+    if (p.vida > p.max) { polen.splice(i, 1); continue; }
+    const l = Math.sin(Math.PI * p.vida / p.max);
+    punto(p.x, p.y, [255, 215, 110], l, (p.vida * 3 | 0) % 2 ? 0 : 183);
+  }
+}
+
+// ---------- cuadro ----------
+let inicio = performance.now(), antes = inicio, tic = 0;
+
+function escena(tiempo, dt) {
+  F_.fill(0);
+  // estrellas
+  for (const s of estrellas) {
+    const l = 0.15 + 0.45 * Math.max(0, Math.sin(tiempo * s.vel + s.fase)) ** 3;
+    R_[s.i] = 200 * l; G_[s.i] = 210 * l; B_[s.i] = 255 * l; L_[s.i] = l; F_[s.i] = 1; C_[s.i] = s.ch;
+  }
+  const crece = suave(lim((tiempo - 0.1) / 1.4, 0, 1));
+  const nx = CX, ny = ARRIBA + 0.86 * U, fondo = ARRIBA + 1.2 * U;
+  // tallos de abajo
+  for (let i = -3; i <= 3; i++)
+    linea(nx + i * cw * 0.7, ny, nx + i * cw * 1.6, ny + (fondo - ny) * Math.min(1, crece * 3), [55, 140, 60], 0.75);
+  // tallos hacia las flores (crecen desde el nudo)
+  FLORES.forEach(f => {
+    const fx = CX + f.x * U + Math.sin(tiempo * 0.75 + f.fase) * 0.008 * U * (1 - f.y), fy = ARRIBA + f.y * U;
+    linea(nx, ny, nx + (fx - nx) * crece, ny + (fy - ny) * crece, [60, 150, 65], 0.8, 2);
+  });
+  HOJAS.forEach(h => dibujarHoja(h, tiempo, crece));
+  BOTONES.forEach((b, k) => dibujarBoton(b, k, tiempo));
+  [...FLORES.keys()].sort((a, b) => FLORES[a].y - FLORES[b].y).forEach(k => dibujarFlor(FLORES[k], k, tiempo));
+  // amarre
+  for (let j = -2; j <= 2; j++)
+    linea(nx - 0.045 * U, ny + j * ch * 0.9 + 0.02 * U, nx + 0.045 * U, ny + j * ch * 0.9 + 0.02 * U,
+          j % 2 ? [190, 140, 60] : [240, 200, 110], crece);
+  moverPolen(dt, tiempo);
+}
+
+function pintar(tiempo) {
+  ctx.fillStyle = "#07070a";
+  ctx.fillRect(0, 0, W, H);
+  ctx.textBaseline = "top";
+  tic++;
+  for (let i = 0; i < N; i++) {
+    if (!F_[i]) continue;
+    let chr;
+    if (C_[i]) chr = String.fromCharCode(C_[i]);
+    else if (ruido(i, tic, 1) < 0.035) chr = String.fromCharCode(48 + (ruido(tic, i, 2) * 10 | 0)); // parpadeo
+    else chr = RAMPA[Math.min(9, L_[i] * 10 | 0)];
+    ctx.fillStyle = `rgb(${R_[i]},${G_[i]},${B_[i]})`;
+    ctx.fillText(chr, (i % cols) * cw, ((i / cols) | 0) * ch);
+  }
+  if (MENSAJE) {
+    const a = lim((tiempo - 4.5) / 1.5, 0, 1);
+    if (a > 0) {
+      const t = Math.max(14, Math.min(28, W / 25));
+      ctx.font = `italic ${t}px Georgia, serif`;
+      ctx.textAlign = "center";
+      ctx.fillStyle = `rgba(255, 215, 235, ${a})`;
+      ctx.fillText(MENSAJE, W / 2, Math.min(H - t - 24, ARRIBA + 1.22 * U));
+      ctx.textAlign = "left";
+      ctx.font = `bold ${tam}px Consolas, Menlo, "DejaVu Sans Mono", monospace`;
+    }
+  }
+}
+
+function cuadro(ahora) {
+  if (ahora - antes >= 1000 / 30) {
+    const dt = Math.min(0.1, (ahora - antes) / 1000);
+    antes = ahora;
+    const tiempo = (ahora - inicio) / 1000;
+    pulso *= 0.82;
+    escena(tiempo, dt);
+    pintar(tiempo);
+  }
+  requestAnimationFrame(cuadro);
+}
+
+// ============================================================
+//  Música lo-fi generada en vivo con Web Audio (sin archivos).
+//  Fmaj9 → Em7 → Dm9 → Cmaj9 a 74 bpm, con swing, bajo,
+//  batería suave, melodía pentatónica al azar y ruido de vinilo.
+// ============================================================
+let pulso = 0;   // late con el bombo; hace que las flores "respiren"
+
+const musica = (() => {
+  let ac, salida, vibrato, ruidoBuf, timer = null, sonando = false, paso = 0, siguiente = 0;
+  const BPM = 74, SEMI = 60 / BPM / 4;   // duración de un dieciseisavo
+  const ACORDES = [
+    [53, 57, 60, 64, 67],   // Fmaj9
+    [52, 55, 59, 62, 66],   // Em9
+    [50, 53, 57, 60, 64],   // Dm9
+    [48, 52, 55, 59, 62],   // Cmaj9
+  ];
+  const ESCALA = [72, 74, 76, 79, 81, 84];
+  const hz = m => 440 * 2 ** ((m - 69) / 12);
+
+  function iniciar() {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    salida = ac.createGain(); salida.gain.value = 0.6;
+    const tibio = ac.createBiquadFilter(); tibio.type = "lowpass"; tibio.frequency.value = 2600;
+    const comp = ac.createDynamicsCompressor();
+    salida.connect(tibio); tibio.connect(comp); comp.connect(ac.destination);
+
+    // vaivén de cinta: un LFO lento que desafina un poquito todas las notas
+    const lfo = ac.createOscillator(); lfo.frequency.value = 0.35;
+    vibrato = ac.createGain(); vibrato.gain.value = 8;
+    lfo.connect(vibrato); lfo.start();
+
+    ruidoBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    const d = ruidoBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+
+    // vinilo: siseo + chasquidos
+    const vin = ac.createBuffer(1, ac.sampleRate * 5, ac.sampleRate);
+    const v = vin.getChannelData(0);
+    for (let i = 0; i < v.length; i++)
+      v[i] = (Math.random() * 2 - 1) * 0.015 + (Math.random() < 0.0003 ? (Math.random() * 2 - 1) * 0.6 : 0);
+    const fv = ac.createBufferSource(); fv.buffer = vin; fv.loop = true;
+    const hp = ac.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 800;
+    const gv = ac.createGain(); gv.gain.value = 0.4;
+    fv.connect(hp); hp.connect(gv); gv.connect(salida); fv.start();
+  }
+
+  function nota(m, t, dur, vol, forma = "triangle", brillo = 1500) {
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = brillo;
+    g.connect(lp); lp.connect(salida);
+    for (const [tipo, desaf, nivel] of [[forma, -5, 1], ["sine", 6, 0.7]]) {
+      const o = ac.createOscillator(); o.type = tipo; o.frequency.value = hz(m); o.detune.value = desaf;
+      vibrato.connect(o.detune);
+      o.onended = () => vibrato.disconnect(o.detune);
+      const go = ac.createGain(); go.gain.value = nivel;
+      o.connect(go); go.connect(g);
+      o.start(t); o.stop(t + dur + 0.05);
+    }
+  }
+
+  function bombo(t) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.setValueAtTime(115, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+    g.gain.setValueAtTime(0.85, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+    o.connect(g); g.connect(salida); o.start(t); o.stop(t + 0.45);
+    setTimeout(() => { pulso = 1; }, Math.max(0, (t - ac.currentTime) * 1000));
+  }
+
+  function ruido(t, dur, vol, tipo, freq) {
+    const s = ac.createBufferSource(); s.buffer = ruidoBuf;
+    const f = ac.createBiquadFilter(); f.type = tipo; f.frequency.value = freq;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(salida);
+    s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.02);
+  }
+
+  function programar(i, t) {
+    const s = i % 16, acorde = ACORDES[Math.floor(i / 16) % ACORDES.length];
+    // acordes rasgueados
+    if (s === 0) acorde.forEach((m, j) => nota(m, t + j * 0.03, SEMI * 15, 0.06));
+    if (s === 10 && Math.random() < 0.7) acorde.slice(1, 4).forEach((m, j) => nota(m + 12, t + j * 0.02, SEMI * 5, 0.03));
+    // bajo
+    if (s === 0) nota(acorde[0] - 12, t, SEMI * 7, 0.2, "sine", 600);
+    if (s === 10) nota(acorde[0] - 12 + (Math.random() < 0.5 ? 7 : 0), t, SEMI * 5, 0.16, "sine", 600);
+    // batería
+    if (s === 0 || s === 10 || (s === 7 && Math.random() < 0.4)) bombo(t);
+    if (s === 4 || s === 12) ruido(t, 0.22, 0.3, "bandpass", 1700);
+    if (s % 2 === 0) ruido(t, 0.04, (s % 4 ? 0.05 : 0.09) * (0.7 + Math.random() * 0.5), "highpass", 7000);
+    // melodía
+    if (s % 2 === 0 && Math.random() < 0.25)
+      nota(ESCALA[Math.floor(Math.random() * ESCALA.length)], t, SEMI * 5, 0.045, "sine", 2400);
+  }
+
+  function bucle() {
+    const adelanto = document.hidden ? 1.5 : 0.2;   // en segundo plano los timers van lentos
+    while (siguiente < ac.currentTime + adelanto) {
+      programar(paso, siguiente + (paso % 2 ? SEMI * 0.2 : 0));   // swing
+      siguiente += SEMI; paso++;
+    }
+  }
+
+  return {
+    get sonando() { return sonando; },
+    alternar() {
+      if (!ac) { iniciar(); siguiente = ac.currentTime + 0.1; }
+      if (sonando) { clearInterval(timer); ac.suspend(); sonando = false; }
+      else {
+        ac.resume();
+        siguiente = Math.max(siguiente, ac.currentTime + 0.05);
+        timer = setInterval(bucle, 40);
+        sonando = true;
+      }
+      return sonando;
+    },
+  };
+})();
+
+const boton = document.getElementById("musica");
+let musicaTocada = false;
+function alternarMusica() {
+  musicaTocada = true;
+  boton.textContent = musica.alternar() ? "♪ pausar" : "♪ lofi";
+}
+boton.addEventListener("click", e => { e.stopPropagation(); alternarMusica(); });
+
+addEventListener("resize", redimensionar);
+cv.addEventListener("click", () => {
+  if (!musicaTocada) alternarMusica();      // el primer clic también prende la música
+  inicio = performance.now(); polen.length = 0;
+});
+redimensionar();
+requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>

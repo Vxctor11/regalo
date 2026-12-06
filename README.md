@@ -1,0 +1,57 @@
+# 🌸 lirios
+
+Un ramo de lirios de colores dibujado con números en la terminal.
+
+Cada pétalo es un degradado de dígitos (`0` en la garganta → `9` en la punta),
+con manchas, estambres, hojas, tallos y un listón amarrando el ramo.
+
+## En el navegador (GitHub Pages)
+
+`index.html` es la versión web animada, hecha con miles de dígitos en un canvas:
+
+- crecen los tallos y las hojas, salen los botones y los lirios se abren uno por uno
+- pétalos con sombra, contorno, nervio y manchas; estambres con antera
+- las flores se mecen con el viento, los números parpadean, brillan estrellas y flota polen
+- se adapta al tamaño de la pantalla (también en el celular)
+- **música lo-fi** generada en vivo con Web Audio (sin archivos de audio): acordes
+  Fmaj9 → Em9 → Dm9 → Cmaj9 a 74 bpm con swing, bajo, batería suave, melodía
+  pentatónica que cambia cada vez y ruido de vinilo. Las flores laten con el bombo.
+
+Los navegadores no dejan sonar audio sin que el usuario haga algo, así que la
+música empieza con el primer clic (o con el botón **♪ lofi**, que también la pausa).
+Clic en cualquier parte para que vuelva a florecer. Para cambiar el ramo, edita
+`PALETAS`, `FLORES`, `BOTONES` y `HOJAS` al principio del `<script>`.
+
+Puedes poner un mensaje debajo del ramo con `?mensaje=`:
+
+```
+https://<tu-usuario>.github.io/lirios/?mensaje=para%20ti
+```
+
+Para publicarlo:
+
+1. Sube el repo a GitHub.
+2. En el repo: **Settings → Pages → Build and deployment**.
+3. En *Source* elige **Deploy from a branch**, rama `main`, carpeta `/ (root)`, y guarda.
+4. En uno o dos minutos queda en `https://<tu-usuario>.github.io/<nombre-del-repo>/`.
+
+## En la terminal
+
+Solo necesitas Python 3 (sin dependencias).
+
+```bash
+python lirios.py                      # ramo estático
+python lirios.py --animar             # crece, florece y los números parpadean (Ctrl+C para salir)
+python lirios.py --mensaje "para ti"  # texto debajo del ramo
+```
+
+Necesita una terminal con color de 24 bits (Windows Terminal, VS Code,
+iTerm2, la mayoría de terminales en Linux) y al menos 96×46 caracteres.
+
+## Personalizar
+
+En `lirios.py`:
+
+- `COLORES`: paleta de cada lirio (color de la garganta y de la punta).
+- `FLORES`: posición, tamaño, color, giro y si lleva manchas cada flor.
+- `LISTON`: color del moño.
