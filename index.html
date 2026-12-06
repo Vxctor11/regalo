@@ -78,7 +78,7 @@
   #final { position: fixed; left: 0; right: 0; bottom: 9%; z-index: 6; text-align: center; padding: 0 16px;
            display: none; }
   #final.visible { display: block; animation: aparecer 1.5s ease-out 1.2s both; }
-  #final .texto { font: italic clamp(20px, 5.5vw, 34px) Georgia, serif; color: #ffe0ef;
+  #final .texto { font: italic clamp(18px, 4.8vw, 30px)/1.35 Georgia, serif; color: #ffe0ef; white-space: pre-line;
                   text-shadow: 0 0 14px #ff3f96, 0 0 4px #ff3f96; }
   #final .botones { margin-top: 16px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
   @keyframes aparecer { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -125,7 +125,7 @@ const FECHA_INICIO = delLink("desde") || "2026-04-05";
 // Foto que se convierte en números en el final secreto (guárdala junto a index.html)
 const FOTO = "foto.jpg";
 // Mensaje del final secreto (sale al tocar las 11 flores)
-const FINAL_MENSAJE = "te quiero más que a todas las flores del mundo";
+const FINAL_MENSAJE = "Las flores hacen bonito al mundo,\npero tú haces bonito el mío.\nTe amo ♡";
 // Carta escondida en el sobre ✉
 const CARTA = `Para ti:
 
