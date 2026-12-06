@@ -13,12 +13,27 @@
             background: rgba(255, 255, 255, 0.06); color: #d8c8e0; border: 1px solid #3a3040;
             font: 13px Consolas, Menlo, monospace; cursor: pointer; }
   #musica:hover { background: rgba(255, 255, 255, 0.12); }
+  #portada { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+             align-items: center; justify-content: center; gap: 14px; cursor: pointer;
+             background: radial-gradient(circle at 50% 45%, #1a1020 0%, #07070a 70%);
+             color: #f0d8ea; font-family: Consolas, Menlo, monospace; text-align: center;
+             transition: opacity 0.8s; user-select: none; }
+  #portada.fuera { opacity: 0; pointer-events: none; }
+  #portada .flor { font-size: 64px; animation: latir 1.6s ease-in-out infinite; }
+  #portada .titulo { font: italic 26px Georgia, serif; }
+  #portada .toca { font-size: 14px; color: #a890b0; letter-spacing: 2px; }
+  @keyframes latir { 50% { transform: scale(1.12); } }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <button id="musica">♪ lofi</button>
-<div id="ayuda">clic para música y para volver a florecer</div>
+<div id="ayuda">clic para volver a florecer</div>
+<div id="portada">
+  <div class="flor">🌸</div>
+  <div class="titulo">tienes un ramo de lirios</div>
+  <div class="toca">toca para abrir · 🎧 con sonido</div>
+</div>
 <script>
 "use strict";
 // ============================================================
@@ -466,6 +481,11 @@ const musica = (() => {
 
   return {
     get sonando() { return sonando; },
+    // ¿el navegador deja sonar sin que nadie toque? (casi nunca, pero a veces sí)
+    puedeSonarSolo() {
+      if (!ac) { iniciar(); siguiente = ac.currentTime + 0.1; }
+      return ac.state === "running";
+    },
     alternar() {
       if (!ac) { iniciar(); siguiente = ac.currentTime + 0.1; }
       if (sonando) { clearInterval(timer); ac.suspend(); sonando = false; }
@@ -490,9 +510,23 @@ boton.addEventListener("click", e => { e.stopPropagation(); alternarMusica(); })
 
 addEventListener("resize", redimensionar);
 cv.addEventListener("click", () => {
-  if (!musicaTocada) alternarMusica();      // el primer clic también prende la música
+  if (!musicaTocada) alternarMusica();
   inicio = performance.now(); polen.length = 0;
 });
+
+// Portada: los navegadores no dejan sonar audio hasta que la persona toca la página.
+// Si este navegador sí lo permite, se abre solo; si no, el toque en la portada
+// arranca la música y el ramo empieza a crecer al mismo tiempo.
+const portada = document.getElementById("portada");
+function abrir() {
+  if (portada.classList.contains("fuera")) return;
+  portada.classList.add("fuera");
+  if (!musica.sonando) alternarMusica();
+  inicio = performance.now(); polen.length = 0;
+}
+portada.addEventListener("click", abrir);
+addEventListener("keydown", abrir);
+try { if (musica.puedeSonarSolo()) abrir(); } catch (e) { /* sin audio: queda la portada */ }
 redimensionar();
 requestAnimationFrame(cuadro);
 </script>

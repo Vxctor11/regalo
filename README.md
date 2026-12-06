@@ -18,8 +18,10 @@ con manchas, estambres, hojas, tallos y un listón amarrando el ramo.
   pentatónica que cambia cada vez y ruido de vinilo. Las flores laten con el bombo.
 
 Los navegadores no dejan sonar audio sin que el usuario haga algo, así que la
-música empieza con el primer clic (o con el botón **♪ lofi**, que también la pausa).
-Clic en cualquier parte para que vuelva a florecer. Para cambiar el ramo, edita
+página abre con una portada (“toca para abrir”): ese toque prende la música y el
+ramo empieza a crecer al mismo tiempo. Si el navegador sí permite el autoplay, la
+portada se salta sola. El botón **♪ lofi** pausa y reanuda la música, y un clic en
+el ramo lo hace volver a florecer. Para cambiar el ramo, edita
 `PALETAS`, `FLORES`, `BOTONES` y `HOJAS` al principio del `<script>`.
 
 Puedes poner un mensaje debajo del ramo con `?mensaje=`:
