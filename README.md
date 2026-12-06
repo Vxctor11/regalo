@@ -14,7 +14,8 @@ con manchas, estambres, hojas, tallos y un listón amarrando el ramo.
 - las flores se mecen con el viento, los números parpadean, brillan estrellas y flota polen
 - cada pocos segundos cruza una estrella fugaz por detrás del ramo
 - el viento se lleva pétalos de números que caen despacio
-- al tocar una flor suelta una explosión de números; el dedo o el mouse dejan una estela de chispitas
+- al tocar una flor suelta una explosión de números y aparece un mensajito (se cambian en `FRASES`);
+  el dedo o el mouse dejan una estela de chispitas
 - el mensaje se escribe letra por letra con cursor, como en una terminal
 - al compartir el link sale una vista previa (`og.jpg`) que dice “tienes un regalo” sin mostrar el ramo
 - se adapta al tamaño de la pantalla (también en el celular)

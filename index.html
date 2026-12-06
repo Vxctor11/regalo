@@ -31,6 +31,17 @@
             background: rgba(255, 255, 255, 0.06); color: #d8c8e0; border: 1px solid #3a3040;
             font: 13px Consolas, Menlo, monospace; cursor: pointer; }
   #musica:hover { background: rgba(255, 255, 255, 0.12); }
+  /* mensajitos al tocar una flor */
+  .frase { position: fixed; z-index: 5; pointer-events: none; white-space: nowrap;
+           padding: 5px 15px; border-radius: 999px; background: rgba(7, 7, 10, 0.75);
+           font: italic clamp(15px, 4vw, 24px) Georgia, serif;
+           animation: flotar 2.8s ease-out forwards; }
+  @keyframes flotar {
+    0%   { opacity: 0; transform: translateY(10px) scale(0.85); }
+    12%  { opacity: 1; transform: translateY(0) scale(1); }
+    75%  { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-45px); }
+  }
   #portada { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
              align-items: center; justify-content: center; gap: 14px; cursor: pointer;
              background: radial-gradient(circle at 50% 45%, #1a1020 0%, #07070a 70%);
@@ -66,6 +77,20 @@
 // unidas con "+" o "_":  ?mensaje=para_ti_mi_amor
 // Sin ?mensaje= en el link se usa este:
 const MENSAJE_PREDETERMINADO = "para ti mi amor, feliz día y que siempre florezcas bonito";
+
+// Mensajitos que salen al tocar una flor (van en orden y luego vuelven a empezar)
+const FRASES = [
+  "eres mi persona favorita",
+  "contigo todo florece",
+  "te quiero muchísimo",
+  "gracias por existir",
+  "me haces muy feliz",
+  "siempre pienso en ti",
+  "tu sonrisa es mi favorita",
+  "te elegiría mil veces",
+  "eres lo más bonito de mi vida",
+  "cada pétalo es un te quiero",
+];
 const MENSAJE = (new URLSearchParams(location.search).get("mensaje") || "")
   .split(/https?:\/\//)[0].replace(/_+/g, " ").trim().slice(0, 140) || MENSAJE_PREDETERMINADO;
 const RAMPA = "1742359608";          // dígitos de menos a más "tinta"
@@ -506,6 +531,27 @@ function pintar(tiempo) {
   }
 }
 
+// ---------- mensajitos que flotan al tocar una flor ----------
+// Son texto normal de la página (no del canvas) para que se lean nítidos
+// encima de los pétalos y del resplandor.
+let siguienteFrase = 0;
+function decirFrase(x, y, rgb) {
+  const vivas = document.querySelectorAll(".frase");
+  if (vivas.length > 2) vivas[0].remove();               // como mucho 3 a la vez
+  const el = document.createElement("div");
+  el.className = "frase";
+  el.textContent = FRASES[siguienteFrase++ % FRASES.length];
+  const claro = mezclar(rgb, [255, 255, 255], 0.55).map(v => v | 0);
+  el.style.color = `rgb(${claro})`;
+  el.style.textShadow = `0 0 10px rgb(${rgb}), 0 0 3px rgb(${rgb})`;
+  el.style.border = `1px solid rgba(${rgb}, 0.45)`;
+  document.body.appendChild(el);
+  const ancho = el.offsetWidth, alto = el.offsetHeight;
+  el.style.left = lim(x - ancho / 2, 8, W - ancho - 8) + "px";   // que no se salga de la pantalla
+  el.style.top = Math.max(8, y - alto) + "px";
+  el.addEventListener("animationend", () => el.remove());
+}
+
 function cuadro(ahora) {
   if (ahora - antes >= 1000 / 30) {
     const dt = Math.min(0.1, (ahora - antes) / 1000);
@@ -681,6 +727,7 @@ cv.addEventListener("click", e => {
     for (let i = 0; i < 110; i++)
       chispa(fx, fy, i % 3 === 0 ? [255, 230, 140] : mezclar(f.pal.m, [255, 255, 255], 0.2 + Math.random() * 0.5),
              (60 + Math.random() * 110) * U / 600, true);
+    decirFrase(fx, fy - f.r * U * 0.75, f.pal.m);
   } else {
     // tocar el fondo: el ramo vuelve a florecer
     inicio = performance.now(); polen.length = 0; caidos.length = 0;
